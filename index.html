@@ -1,11 +1,13 @@
 <!doctype html>
 <html lang="es">
 <head>
-<link rel="manifest" href="./manifest.webmanifest">
-<meta name="theme-color" content="#235b43">
-<meta name="mobile-web-app-capable" content="yes">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#235b43">
+<meta name="description" content="Reconoce alimentos andinos y aprende sobre su origen, nutrición y usos.">
+<link rel="manifest" href="./manifest.webmanifest">
+<link rel="icon" href="./icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
 <title>Sumak Mikuy | Reconocedor de alimentos andinos</title>
 <style>
 :root{--green:#235b43;--lime:#d9ef9f;--cream:#fffaf0;--ink:#20332a;--muted:#63736a;--card:#fff;--line:#dfe8dc;--orange:#f2a65a}
@@ -286,6 +288,15 @@ footer{text-align:center;padding:0 18px 30px;color:var(--muted);font-size:.85rem
         ["Documento sobre distribución y usos del capulí en los Andes", "https://sinia.minam.gob.pe/sites/default/files/siar-puno/archivos/public/docs/1526.pdf"]
       ]
     },
+    "granadilla": {
+      title: "Granadilla",
+      tag: "Fruta andina",
+      what: "Es una fruta redonda u ovalada de cáscara firme, generalmente amarilla o amarillo-anaranjada. En su interior tiene una pulpa gelatinosa y aromática con numerosas semillas negras comestibles.",
+      region: "Se cultiva en zonas tropicales y subtropicales de los Andes, incluido el Perú. Las condiciones adecuadas dependen de la variedad, la altitud y el clima local.",
+      nutrition: "Aporta agua, carbohidratos y fibra; también contiene pequeñas cantidades de vitaminas y minerales. Su aporte nutricional depende de la porción consumida.",
+      uses: ["Se consume fresca, abriendo la cáscara y comiendo la pulpa con sus semillas.", "La pulpa también puede utilizarse en jugos, postres y otras preparaciones."],
+      curious: "La granadilla pertenece al género Passiflora, el mismo género de otras frutas como el maracuyá; sin embargo, tienen características y sabores distintos."
+    },
     "maíz morado": {
       title: "Maíz morado",
       tag: "Maíz andino",
@@ -308,6 +319,7 @@ footer{text-align:center;padding:0 18px 30px;color:var(--muted);font-size:.85rem
     else if (normalized.includes("choclo") || normalized.includes("maiz tierno")) fact = foodFacts["choclo"];
     else if (normalized.includes("maiz morado") || normalized.includes("purple corn")) fact = foodFacts["maíz morado"];
     else if (normalized.includes("capuli") || normalized.includes("prunus serotina")) fact = foodFacts["capulí"];
+    else if (normalized.includes("granadilla") || normalized.includes("passiflora ligularis")) fact = foodFacts["granadilla"];
 
     if (!fact) {
       return '<section class="info-card"><span class="info-tag">Cartilla informativa</span><h3>' + escapeHtml(className) + '</h3><p>El modelo identificó esta categoría, pero todavía no hay una ficha educativa específica configurada para ella.</p><p>Para completar esta cartilla con información correcta, añade el nombre exacto de esta categoría y podremos incorporar su descripción, zonas de cultivo, nutrición, usos y curiosidades.</p></section>';
@@ -330,6 +342,11 @@ footer{text-align:center;padding:0 18px 30px;color:var(--muted);font-size:.85rem
   }
   window.addEventListener("pagehide", stopCamera);
   window.addEventListener("load", start);
+  if ("serviceWorker" in navigator) {
+    window.addEventListener("load", () => {
+      navigator.serviceWorker.register("./sw.js").catch(err => console.warn("No se pudo registrar el modo instalable:", err));
+    });
+  }
 })();
 </script>
 </body>
