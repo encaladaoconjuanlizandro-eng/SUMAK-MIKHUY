@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sumak Mikuy | Reconocedor de alimentos andinos</title>
+<style>
+:root{--green:#235b43;--lime:#d9ef9f;--cream:#fffaf0;--ink:#20332a;--muted:#63736a;--card:#fff;--line:#dfe8dc;--orange:#f2a65a}
+*{box-sizing:border-box}
+body{margin:0;background:linear-gradient(160deg,#f5f8e9,#fffaf0 55%,#f8e6c9);font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;color:var(--ink);min-height:100vh}
+header{padding:30px 18px 24px;text-align:center;background:var(--green);color:#fff}
+header .eyebrow{font-size:.8rem;letter-spacing:.16em;text-transform:uppercase;color:var(--lime);font-weight:800}
+h1{margin:8px 0;font-size:clamp(2rem,6vw,3.3rem);line-height:1.05}
+header p{max-width:650px;margin:12px auto 0;color:#e5f0e7;line-height:1.55}
+main{width:min(980px,calc(100% - 28px));margin:24px auto 50px;display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:0 10px 30px #28432b0d}
+h2{margin:0 0 8px;font-size:1.25rem}
+.lead{color:var(--muted);margin:0 0 18px;line-height:1.5;font-size:.95rem}
+.status{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:14px;background:#f0f5e9;font-size:.92rem;line-height:1.45;margin-bottom:18px}
+.dot{width:10px;height:10px;flex:0 0 10px;border-radius:50%;background:#d89b2b;margin-top:5px}
+.status.ok{background:#eaf6eb}.status.ok .dot{background:#2f9951}
+.status.error{background:#fff0e9}.status.error .dot{background:#cf542c}
+label.upload{display:flex;align-items:center;justify-content:center;text-align:center;min-height:145px;padding:18px;border:2px dashed #b8cdb8;border-radius:18px;background:#fbfdf7;cursor:pointer;line-height:1.5}
+label.upload:hover{border-color:var(--green);background:#f4f9ed}
+input[type=file]{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+.preview{display:none;width:100%;max-height:310px;object-fit:contain;border-radius:15px;margin-top:14px;background:#f5f5f0}
+button{border:0;border-radius:13px;background:var(--green);color:white;font-weight:750;font-size:1rem;padding:14px 18px;cursor:pointer;width:100%;margin-top:14px}
+button:disabled{opacity:.45;cursor:not-allowed}
+.results{margin-top:16px}
+.resultrow{margin:13px 0}
+.rowtop{display:flex;justify-content:space-between;gap:10px;font-size:.94rem;margin-bottom:6px}
+.track{height:11px;border-radius:99px;background:#edf1e9;overflow:hidden}
+.fill{height:100%;width:0;background:linear-gradient(90deg,#77ad65,#235b43);border-radius:99px;transition:width .3s}
+.winner{background:#f2f8e9;border:1px solid #d8e8c8;border-radius:15px;padding:14px;margin-bottom:14px}
+.info-card{margin-top:18px;border:1px solid #ead9b9;background:#fffaf0;border-radius:17px;padding:17px;line-height:1.55}
+.info-card h3{margin:0 0 8px;color:var(--green);font-size:1.15rem}
+.info-card h4{margin:13px 0 4px;font-size:.94rem;color:#704b24}
+.info-card p{margin:4px 0;font-size:.92rem}
+.info-card ul{margin:5px 0;padding-left:20px;font-size:.92rem}
+.info-tag{display:inline-block;background:#f3e5c9;color:#704b24;border-radius:99px;padding:4px 9px;font-size:.78rem;font-weight:700;margin-bottom:8px}
+.camera-actions{display:flex;gap:10px;margin-top:10px}.camera-actions button{margin-top:0;flex:1}button.secondary{background:#e8f0e5;color:var(--green);border:1px solid #c9dac6}#cameraView{display:none;width:100%;max-height:330px;object-fit:contain;border-radius:15px;margin-top:14px;background:#18221b}@media(max-width:420px){.camera-actions{flex-direction:column}}
+.winner strong{display:block;font-size:1.2rem;color:var(--green);margin-bottom:3px}
+.note{font-size:.82rem;color:var(--muted);line-height:1.45;margin-top:12px}
+footer{text-align:center;padding:0 18px 30px;color:var(--muted);font-size:.85rem}
+@media(max-width:720px){main{grid-template-columns:1fr}.card{padding:18px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="eyebrow">Sabiduría de los Andes</div>
+  <h1>Sumak Mikuy 🌽</h1>
+  <p>Reconoce alimentos andinos con inteligencia artificial y descubre más sobre lo que llega a tu mesa.</p>
+</header>
+<main>
+  <section class="card">
+    <h2>1. Sube una imagen</h2>
+    <p class="lead">Elige una foto clara de uno de los alimentos que usaste para entrenar el modelo.</p>
+    <div id="status" class="status"><span class="dot"></span><span id="statusText">Conectando con el modelo de reconocimiento…</span></div>
+    <label class="upload" for="photo">
+      <span><strong>📷 Seleccionar una foto</strong><br>JPG, PNG o WEBP<br><small>También puedes probar con una foto tomada con tu celular.</small></span>
+    </label>
+    <input id="photo" type="file" accept="image/*" disabled>
+    <div class="camera-actions"><button id="cameraBtn" class="secondary" type="button" disabled>📸 Usar cámara</button><button id="captureBtn" type="button" disabled style="display:none">Tomar foto</button></div>
+    <video id="cameraView" autoplay playsinline muted></video>
+    <img id="preview" class="preview" alt="Vista previa de la imagen seleccionada">
+    <button id="predictBtn" disabled>Identificar y aprender</button>
+    <p class="note">Consejo: usa una imagen bien iluminada y procura que el alimento sea el protagonista de la foto.</p>
+  </section>
+  <section class="card">
+    <h2>2. Resultado</h2>
+    <p class="lead">Aquí aparecerá la predicción del modelo y el porcentaje estimado para cada categoría.</p>
+    <div id="results"><p class="note">Primero se debe conectar el modelo y luego seleccionar una foto.</p></div>
+  </section>
+</main>
+<footer>Sumak Mikuy · Aprende, reconoce y valora los alimentos andinos.</footer>
+
+<!-- Las bibliotecas se cargan en orden con fuentes alternativas si un CDN falla. -->
+<script>
+(() => {
+  // Modelo publicado del proyecto del usuario, alojado en Google Storage.
+  const MODEL_BASE = "https://storage.googleapis.com/tm-model/KuIBz9V5G/";
+  let model = null;
+  const statusBox = document.getElementById("status");
+  const statusText = document.getElementById("statusText");
+  const photoInput = document.getElementById("photo");
+  const preview = document.getElementById("preview");
+  const predictBtn = document.getElementById("predictBtn");
+  const results = document.getElementById("results");
+  const cameraBtn = document.getElementById("cameraBtn");
+  const captureBtn = document.getElementById("captureBtn");
+  const cameraView = document.getElementById("cameraView");
+  let cameraStream = null;
+
+  function stopCamera() {
+    if (cameraStream) cameraStream.getTracks().forEach(track => track.stop());
+    cameraStream = null;
+    cameraView.srcObject = null;
+    cameraView.style.display = "none";
+    captureBtn.style.display = "none";
+    captureBtn.disabled = true;
+    cameraBtn.textContent = "📸 Usar cámara";
+  }
+
+  function setStatus(message, kind = "") {
+    statusBox.className = "status" + (kind ? " " + kind : "");
+    statusText.textContent = message;
+  }
+  function readableError(err) {
+    const msg = (err && (err.message || String(err))) || "Error desconocido";
+    if (/failed to fetch|networkerror|load failed|fetch/i.test(msg)) {
+      return "No se pudo descargar un archivo necesario. Comprueba tu conexión, prueba otra red (por ejemplo, Wi‑Fi en vez de datos móviles) y vuelve a cargar. Detalle técnico: " + msg;
+    }
+    return "No se pudo iniciar el modelo. Detalle técnico: " + msg;
+  }
+  function loadScriptFrom(url) {
+    return new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      const timer = setTimeout(() => { script.remove(); reject(new Error("Tiempo de espera agotado: " + url)); }, 15000);
+      script.src = url;
+      script.async = true;
+      script.onload = () => { clearTimeout(timer); resolve(); };
+      script.onerror = () => { clearTimeout(timer); script.remove(); reject(new Error("No se pudo descargar: " + url)); };
+      document.head.appendChild(script);
+    });
+  }
+  async function loadWithFallback(label, urls, globalCheck) {
+    if (globalCheck()) return;
+    const failures = [];
+    for (const url of urls) {
+      try {
+        setStatus("Cargando " + label + "…");
+        await loadScriptFrom(url);
+        if (globalCheck()) return;
+        failures.push(url + " (se descargó, pero no apareció la biblioteca)");
+      } catch (e) { failures.push(e.message || String(e)); }
+    }
+    throw new Error("No se pudo cargar " + label + ". Fuentes probadas: " + failures.join(" | ") + ". Prueba con otra red o desactiva temporalmente el bloqueador de contenido.");
+  }
+  async function start() {
+    try {
+      setStatus("Preparando las bibliotecas de inteligencia artificial…");
+      await loadWithFallback("TensorFlow.js", [
+        "https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js",
+        "https://unpkg.com/@tensorflow/tfjs@4.22.0/dist/tf.min.js"
+      ], () => !!window.tf);
+      await loadWithFallback("Teachable Machine", [
+        "https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8.5/dist/teachablemachine-image.min.js",
+        "https://unpkg.com/@teachablemachine/image@0.8.5/dist/teachablemachine-image.min.js"
+      ], () => !!window.tmImage);
+      setStatus("Bibliotecas listas. Cargando el modelo…");
+      // La dirección base coincide con la ubicación de metadata.json y model.json comprobada por el usuario.
+      model = await tmImage.load(MODEL_BASE + "model.json", MODEL_BASE + "metadata.json");
+      setStatus("¡Modelo conectado! Puedes subir una foto o usar la cámara.", "ok");
+      photoInput.disabled = false;
+      cameraBtn.disabled = !(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+    } catch (err) {
+      console.error("Error al cargar Sumak Mikuy:", err);
+      setStatus(readableError(err), "error");
+    }
+  }
+
+  cameraBtn.addEventListener("click", async () => {
+    if (cameraStream) { stopCamera(); return; }
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        throw new Error("El acceso a cámara requiere una dirección segura HTTPS. Publica la página y ábrela en Chrome.");
+      }
+      cameraStream = await navigator.mediaDevices.getUserMedia({
+        audio: false,
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } }
+      });
+      cameraView.srcObject = cameraStream;
+      cameraView.style.display = "block";
+      captureBtn.style.display = "block";
+      captureBtn.disabled = false;
+      cameraBtn.textContent = "Cerrar cámara";
+      await cameraView.play();
+      if (cameraView.videoWidth && cameraView.videoHeight) {
+        captureBtn.disabled = false;
+      } else {
+        cameraView.addEventListener("loadeddata", () => { captureBtn.disabled = false; }, { once: true });
+      }
+      setStatus("Cámara activa. Enfoca el alimento y pulsa «Tomar foto».", "ok");
+    } catch (err) {
+      stopCamera();
+      console.error("Error al abrir cámara:", err);
+      setStatus("No se pudo abrir la cámara. Permite el acceso cuando Chrome lo solicite y comprueba que la página esté publicada con HTTPS. Detalle: " + (err.message || err.name || "error desconocido"), "error");
+    }
+  });
+
+  captureBtn.addEventListener("click", () => {
+    if (!cameraView.videoWidth || !cameraView.videoHeight) {
+      setStatus("La cámara todavía está iniciando. Espera un momento e inténtalo otra vez.", "error");
+      return;
+    }
+    const canvas = document.createElement("canvas");
+    canvas.width = cameraView.videoWidth;
+    canvas.height = cameraView.videoHeight;
+    canvas.getContext("2d").drawImage(cameraView, 0, 0, canvas.width, canvas.height);
+    preview.src = canvas.toDataURL("image/jpeg", 0.92);
+    preview.style.display = "block";
+    predictBtn.disabled = false;
+    results.innerHTML = '<p class="note">Foto capturada. Pulsa “Identificar y aprender”.</p>';
+    stopCamera();
+    setStatus("Foto capturada. Ya puedes identificar el alimento.", "ok");
+  });
+
+  photoInput.addEventListener("change", () => {
+    stopCamera();
+    const file = photoInput.files && photoInput.files[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      setStatus("Selecciona un archivo de imagen válido.", "error");
+      photoInput.value = "";
+      return;
+    }
+    preview.src = URL.createObjectURL(file);
+    preview.style.display = "block";
+    results.innerHTML = '<p class="note">Foto lista. Pulsa “Identificar y aprender”.</p>';
+    predictBtn.disabled = false;
+  });
+  predictBtn.addEventListener("click", async () => {
+    if (!model || !preview.src) return;
+    predictBtn.disabled = true;
+    predictBtn.textContent = "Analizando imagen…";
+    results.innerHTML = '<p class="note">La inteligencia artificial está analizando la foto…</p>';
+    try {
+      const predictions = await model.predict(preview, false);
+      predictions.sort((a, b) => b.probability - a.probability);
+      const best = predictions[0];
+      const pct = p => (p * 100).toFixed(1) + "%";
+      let html = '<div class="winner"><strong>' + escapeHtml(best.className) + '</strong><span>Coincidencia estimada: ' + pct(best.probability) + '</span></div>';
+      html += '<div class="results">';
+      predictions.forEach(p => {
+        const width = Math.max(0, Math.min(100, p.probability * 100));
+        html += '<div class="resultrow"><div class="rowtop"><span>' + escapeHtml(p.className) + '</span><strong>' + pct(p.probability) + '</strong></div><div class="track"><div class="fill" style="width:' + width + '%"></div></div></div>';
+      });
+      html += '</div><p class="note">Los porcentajes son estimaciones del modelo, no una garantía. El resultado depende de la calidad de la foto y de los ejemplos usados al entrenarlo.</p>';
+      html += buildFactCard(best.className);
+      results.innerHTML = html;
+    } catch (err) {
+      console.error("Error al clasificar:", err);
+      results.innerHTML = '<div class="status error"><span class="dot"></span><span>' + escapeHtml(readableError(err)) + '</span></div>';
+    } finally {
+      predictBtn.disabled = false;
+      predictBtn.textContent = "Identificar y aprender";
+    }
+  });
+
+  // Cartillas educativas para las categorías conocidas. Para cualquier otra etiqueta,
+  // se muestra una cartilla neutral sin inventar datos sobre el alimento.
+  const foodFacts = {
+    "aguaymanto": {
+      title: "Aguaymanto",
+      tag: "Fruta andina",
+      what: "Es una pequeña fruta redonda de color amarillo-anaranjado, protegida por una envoltura fina parecida a un farolito.",
+      region: "Se cultiva en distintas zonas andinas del Perú. La altitud adecuada depende de la variedad y de las condiciones locales; suele encontrarse en valles interandinos templados.",
+      nutrition: "Aporta vitamina C, carotenoides y fibra. Su aporte nutricional depende de la madurez y de la porción consumida.",
+      uses: ["Se consume fresco, después de retirar su envoltura.", "También se usa en jugos, mermeladas, postres y salsas."],
+      curious: "Su envoltura papirácea ayuda a proteger el fruto mientras madura."
+    },
+    "choclo": {
+      title: "Choclo",
+      tag: "Maíz tierno",
+      what: "Es la mazorca de maíz cosechada cuando los granos aún están tiernos y jugosos.",
+      region: "Se produce en muchas regiones del Perú, desde valles interandinos hasta otras zonas agrícolas. La altitud de cultivo varía según la variedad.",
+      nutrition: "Aporta carbohidratos que brindan energía, además de fibra y pequeñas cantidades de vitaminas y minerales.",
+      uses: ["Se come sancochado o acompañado de queso.", "Es ingrediente de humitas, sopas, guisos y otros platos tradicionales."],
+      curious: "El tamaño, el color y la textura de los granos cambian según la variedad de maíz."
+    },
+
+    "capulí": {
+      title: "Capulí",
+      tag: "Fruto andino",
+      what: "En muchas zonas andinas del Perú, capulí se refiere al fruto del árbol Prunus serotina: pequeño, redondo, de piel rojiza oscura a casi negra y sabor dulce con un toque ácido. Los nombres comunes varían por región y no siempre se refieren a la misma planta.",
+      region: "Crece y se cultiva en zonas templadas de los Andes. Una fuente académica peruana describe condiciones adecuadas aproximadamente entre 1,800 y 3,500 metros de altitud; esto varía según el lugar y el clima.",
+      nutrition: "Aporta carbohidratos y pequeñas cantidades de proteínas y minerales. Su composición varía según la variedad y la madurez.",
+      uses: ["Se consume fresco cuando está maduro.", "También se utiliza en mermeladas, dulces, conservas y preparaciones tradicionales."],
+      curious: "Sus pigmentos naturales incluyen antocianinas, relacionadas con su color rojizo oscuro. El árbol también puede utilizarse como cerco vivo en zonas andinas.",
+      sources: [
+        ["Instituto Nacional de Salud del Perú: Tablas Peruanas de Alimentos", "https://tablasperuanas.ins.gob.pe/node/765"],
+        ["Artículo científico en SciELO Perú", "https://www.scielo.org.pe/scielo.php?pid=S2413-32992018000300009&script=sci_arttext"],
+        ["Documento sobre distribución y usos del capulí en los Andes", "https://sinia.minam.gob.pe/sites/default/files/siar-puno/archivos/public/docs/1526.pdf"]
+      ]
+    },
+    "maíz morado": {
+      title: "Maíz morado",
+      tag: "Maíz andino",
+      what: "Es una variedad de maíz con granos y mazorcas de tonos morados intensos debido a sus pigmentos naturales.",
+      region: "Está asociado con la agricultura andina peruana y se cultiva en diversas zonas de la sierra. La altitud exacta depende de la variedad y del lugar.",
+      nutrition: "Sus pigmentos morados contienen antocianinas, compuestos vegetales estudiados por su actividad antioxidante. También aporta carbohidratos y fibra.",
+      uses: ["Se utiliza para preparar chicha morada.", "También se usa en mazamorra morada y otras preparaciones."],
+      curious: "El color morado proviene de pigmentos naturales presentes en distintas partes de la mazorca."
+    }
+  };
+
+  function normalizeFoodName(name) {
+    return String(name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+  }
+
+  function buildFactCard(className) {
+    const normalized = normalizeFoodName(className);
+    let fact = null;
+    if (normalized.includes("aguaymanto") || normalized.includes("uchuva")) fact = foodFacts["aguaymanto"];
+    else if (normalized.includes("choclo") || normalized.includes("maiz tierno")) fact = foodFacts["choclo"];
+    else if (normalized.includes("maiz morado") || normalized.includes("purple corn")) fact = foodFacts["maíz morado"];
+    else if (normalized.includes("capuli") || normalized.includes("prunus serotina")) fact = foodFacts["capulí"];
+
+    if (!fact) {
+      return '<section class="info-card"><span class="info-tag">Cartilla informativa</span><h3>' + escapeHtml(className) + '</h3><p>El modelo identificó esta categoría, pero todavía no hay una ficha educativa específica configurada para ella.</p><p>Para completar esta cartilla con información correcta, añade el nombre exacto de esta categoría y podremos incorporar su descripción, zonas de cultivo, nutrición, usos y curiosidades.</p></section>';
+    }
+    return '<section class="info-card">' +
+      '<span class="info-tag">' + escapeHtml(fact.tag) + '</span>' +
+      '<h3>Cartilla informativa: ' + escapeHtml(fact.title) + '</h3>' +
+      '<h4>¿Qué es?</h4><p>' + escapeHtml(fact.what) + '</p>' +
+      '<h4>¿Dónde se cultiva?</h4><p>' + escapeHtml(fact.region) + '</p>' +
+      '<h4>Información nutricional</h4><p>' + escapeHtml(fact.nutrition) + '</p>' +
+      '<h4>Usos comunes</h4><ul>' + fact.uses.map(item => '<li>' + escapeHtml(item) + '</li>').join('') + '</ul>' +
+      '<h4>Dato curioso</h4><p>' + escapeHtml(fact.curious) + '</p>' +
+      (fact.sources ? '<h4>Fuentes para consultar</h4><ul>' + fact.sources.map(s => '<li><a href="' + escapeHtml(s[1]) + '" target="_blank" rel="noopener noreferrer">' + escapeHtml(s[0]) + '</a></li>').join('') + '</ul>' : '') +
+      '<p class="note">Ficha educativa general. Las características pueden variar según la variedad, la zona de cultivo y la preparación. Los nombres comunes pueden variar por región.</p>' +
+      '</section>';
+  }
+
+  function escapeHtml(value) {
+    return String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  }
+  window.addEventListener("pagehide", stopCamera);
+  window.addEventListener("load", start);
+})();
+</script>
+</body>
+</html>
